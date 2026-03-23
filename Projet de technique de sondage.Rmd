@@ -1,0 +1,1059 @@
+---
+title: "Projet Technique de sondage"
+author: "SANOU Bakaye Boubacar Hafiz"
+date: "Le 23 Mai 2024"
+output: word_document
+---
+
+
+# Chargement du fichier
+
+```{r, eval=TRUE, echo=TRUE}
+library(tidyverse)
+library(readxl)
+base_de_donne <- read_xlsx("HouseHold_Data.xlsx")
+```
+
+
+## TAILLE DE L'ECHANTILLON
+
+  
+```{r, echo=FALSE, eval=TRUE}
+N= length(base_de_donne$Region)
+n = round(N/(1+N*(0.05)*(0.05)),0)
+N
+n
+```
+
+
+## Echantillonnage
+
+### Tirage de l'echantillon par un SAS
+
+```{r, echo= TRUE, eval=TRUE}
+colnames(base_de_donne)[6] <- "Milieu de residance"
+colnames(base_de_donne)[11] <- "Individu de 10 ans ou plus"
+colnames(base_de_donne)[12] <- "Taille du menage"
+colnames(base_de_donne)[15] <- "Nombre de chambres a coucher dans le logement"
+
+base_de_donne2 <- base_de_donne  %>%
+  select(Province,Commune,`Milieu de residance`, `Individu de 10 ans ou plus`,`Nombre de chambres a coucher dans le logement`,`Taille du menage`,`M3. Sexe...70`)
+n=388
+set.seed(123)
+echantillon_sas <- base_de_donne2[sample(nrow(base_de_donne2), n , replace = FALSE),]
+
+```
+
+### Tirage de l'echantillon par la stratication
+
+#### Stratification de la    population
+Strate des zones urbaines
+
+```{r,echo= TRUE, eval=TRUE}
+S_Urbain <- base_de_donne2 %>%
+  filter(`Milieu de residance`== "Urbain")
+taille_S1 = nrow(S_Urbain)
+taille_S1
+
+```
+Strate des zones rurales
+
+```{r,echo=TRUE, eval=TRUE}
+
+S_Rural <- base_de_donne2 %>%
+  filter(`Milieu de residance`== "Rural")
+taille_S2 = nrow(S_Rural)
+taille_S2
+```
+
+#### Tirage de l'echantillon par une stratification proportionnelle
+
+##### Calcul des tailles d'echantillons dans chaque strate
+
+Strate du milieu urbain
+
+```{r,echo=FALSE ,eval=TRUE}
+taille_echan_S1 = round(taille_S1/nrow(base_de_donne2)*388,0)
+taille_echan_S1
+```
+Strate du milieu rural
+
+```{r,echo=FALSE, eval=TRUE}
+taille_echan_S2= round(taille_S2/nrow(base_de_donne2)*388,0)
+taille_echan_S1
+```
+
+##### Tirage
+
+Strate du milieu urbain
+```{r,echo=TRUE, eval=TRUE}
+set.seed(123)
+echantillon_urbain <- S_Urbain[sample(taille_S1, taille_echan_S1 , replace = FALSE),]
+```
+
+
+Strate du milieu rural
+```{r,echo=TRUE, eval=TRUE}
+set.seed(123)
+echantillon_rural <- S_Rural[sample(taille_S2, taille_echan_S2 , replace = FALSE),]
+```
+
+
+### Tirage de l'echantillon par un sondage à deux degrés
+
+#### Tirage des provinces
+
+```{r,echo=TRUE, eval=TRUE}
+set.seed(123)
+up_t <- unique(base_de_donne2$Province) [sample(45,5,replace = FALSE)]
+```
+
+
+#### Tirage des menages dans les unités primaires tirées
+
+##### Province du YATENGA
+
+Nous effectuerons un un tirage de 77 menages dans cette province.
+
+```{r, echo=TRUE}
+yatenga <- base_de_donne2 %>%
+  filter(Province== "YATENGA")
+set.seed(123)
+yatenga_echan <- yatenga[sample(nrow(yatenga),77,replace = FALSE),]
+
+```
+
+
+##### Province de NAMENTENGA
+
+Nous effectuerons un un tirage de 77 menages dans cette province.
+```{r, echo=TRUE}
+namentenga <- base_de_donne2 %>%
+  filter(Province== "NAMENTENGA")
+set.seed(123)
+namentenga_echan <- namentenga[sample(nrow(namentenga),77,replace = FALSE),]
+
+```
+
+
+##### Province du SANMATENGA
+
+Nous effectuerons un un tirage de 77 menages dans cette province.
+
+```{r, echo=TRUE}
+sanmatenga <- base_de_donne2 %>%
+  filter(Province== "SANMATENGA")
+set.seed(123)
+sanmatenga_echan <- sanmatenga[sample(nrow(sanmatenga),77,replace = FALSE),]
+
+```
+
+##### Province de MOUHOUN
+
+Nous effectuerons un un tirage de 77 menages dans cette province.
+
+```{r, echo=TRUE}
+mouhoun <- base_de_donne2 %>%
+  filter(Province == "MOUHOUN")
+set.seed(123)
+mouhoun_echan <- mouhoun[sample(nrow(mouhoun),77,replace = FALSE),]
+
+```
+
+
+##### Province de GANZOURGOU
+
+Nous effectuerons un un tirage de 80 menages dans cette province.
+
+```{r, echo=TRUE}
+ganzourgou <- base_de_donne2 %>%
+  filter(Province == "GANZOURGOU")
+set.seed(123)
+ganzourgou_echan <- ganzourgou[sample(nrow(ganzourgou),80,replace = FALSE),]
+
+```
+
+
+
+### Tirage de l'echantillon par les grappes
+
+
+```{r, echo=TRUE}
+set.seed(123)
+communes <- unique(base_de_donne2$Commune)
+grap_tire <- c()
+som_men_grap_tire = 0
+while (som_men_grap_tire < 389 | som_men_grap_tire > 400) 
+{
+  comm_tire <- communes[sample(length(communes),1,replace = FALSE)]
+  if(any(comm_tire %in% grap_tire))
+  {}
+  else
+  {
+    grap_tire <- c(grap_tire,comm_tire)
+    filt <- base_de_donne2 %>%
+      filter(Commune == comm_tire)
+    som_men_grap_tire = som_men_grap_tire + nrow(filt)
+  }
+}
+som_men_grap_tire
+
+K = length(communes)
+k=length(grap_tire)
+```
+```{r, echo=FALSE}
+grap_tire
+```
+
+Nous pouvons trouver la taille total des menages dans ces grappes tirés.
+
+```{r, echo=FALSE}
+som_men_grap_tire
+```
+
+Le nombre de grappes tires:
+
+```{r, echo=FALSE}
+k
+```
+### Calcul de certains paramètres
+
+#### Moyenne
+
+##### Echantillon du Sondage Aleatoire Simple Sans Remise
+
+
+###### Taille du menage
+
+```{r, echo=FALSE, eval=TRUE}
+moy_sas_mena = round(mean(echantillon_sas$`Taille du menage`),2)
+moy_sas_mena
+```
+
+
+###### Nombre de chambres a coucher dans le logement
+
+```{r, echo=FALSE, eval=TRUE}
+moy_sas_log = round(mean(echantillon_sas$`Nombre de chambres a coucher dans le logement`),2)
+moy_sas_log
+```
+
+###### Individu de 10 ans ou plus
+
+```{r, echo=FALSE, eval=TRUE}
+moy_sas_ind = round(mean(echantillon_sas$`Individu de 10 ans ou plus`),2)
+moy_sas_ind
+```
+
+#### Echantillon de la stratification
+
+###### Taille du menage
+
+-Moyenne dans la strate zone urbaine
+
+```{r, echo=FALSE, eeval=TRUE}
+moy_urb = round(mean(echantillon_urbain$`Taille du menage`,na.rm = TRUE), 2)
+moy_urb
+```
+
+-Moyenne dans la strate zone rurale
+
+```{r, echo=FALSE, eval=TRUE}
+moy_rur = round(mean(echantillon_rural$`Taille du menage`,na.rm = TRUE),2)
+moy_rur
+```
+
+-Estimation de la moyenne
+
+```{r,echo=FALSE, eval=TRUE}
+moy_str_mena = round((taille_S1*moy_urb + taille_S2*moy_rur)/nrow(base_de_donne2),2)
+moy_str_mena
+```
+
+
+###### Nombre de chambres a coucher dans le logement
+
+-Moyenne dans la strate zone urbaine
+
+```{r, echo=FALSE, eval=TRUE}
+moy_urb = round(mean(echantillon_urbain$`Nombre de chambres a coucher dans le logement`,na.rm = TRUE), 2)
+moy_urb
+```
+
+-Moyenne dans la strate zone rurale
+
+```{r, echo=FALSE, eval=TRUE}
+moy_rur = round(mean(echantillon_rural$`Nombre de chambres a coucher dans le logement`,na.rm = TRUE),2)
+moy_rur
+```
+
+-Estimation de la moyenne
+
+```{r, echo=FALSE, eval=TRUE}
+moy_str_log = round((taille_S1*moy_urb + taille_S2*moy_rur)/nrow(base_de_donne2),2)
+moy_str_log
+```
+
+###### Individu de 10 ans ou plus
+
+-Moyenne dans la strate zone urbaine
+
+```{r, echo=FALSE, eval=TRUE}
+moy_urb = round(mean(echantillon_urbain$`Individu de 10 ans ou plus`,na.rm = TRUE), 2)
+moy_urb
+```
+
+-Moyenne dans la strate zone rurale
+
+```{r, echo=FALSE, eval=TRUE}
+moy_rur = round(mean(echantillon_rural$`Individu de 10 ans ou plus`,na.rm = TRUE),2)
+moy_rur
+```
+
+-Estimation de la moyenne
+
+```{r, echo=FALSE, eval=TRUE}
+moy_str_ind = round((taille_S1*moy_urb + taille_S2*moy_rur)/nrow(base_de_donne2),2)
+moy_str_ind
+```
+
+
+#### Echantillon du sondage a deux degrés
+
+##### Taille de menage
+
+- Moyenne dans la province du YATENGA
+
+```{r, echo=FALSE}
+moy_yat= round(mean(yatenga_echan$`Taille du menage`),2)
+moy_yat
+```
+
+- Moyenne dans la provine de SANMATENGA
+
+```{r, echo=FALSE}
+moy_sanm = round(mean(sanmatenga_echan$`Taille du menage`),2)
+moy_sanm
+```
+
+- Moyenne dans la province de NAMANTENGA
+
+```{r, echo=FALSE}
+moy_nam = round(mean(namentenga_echan$`Taille du menage`, na.rm = TRUE),2)
+moy_nam
+```
+
+
+-Moyenne dans la province du MOUHOUN
+
+```{r, echo=FALSE}
+moy_mou = round(mean(mouhoun_echan$`Taille du menage`, na.rm = TRUE),2)
+moy_mou
+```
+
+- Moyenne dans la province du GANZOURGOU
+
+```{r, echo=FALSE}
+moy_gan = round(mean(ganzourgou_echan$`Taille du menage`, na.rm = TRUE),2)
+moy_gan
+```
+
+
+-Moyenne de la taille de menage
+
+```{r, echo=FALSE}
+moy_pd_mena = round((moy_yat*nrow(yatenga) + moy_sanm*nrow(sanmatenga) + moy_nam*nrow(namentenga) + moy_mou*nrow(mouhoun) + moy_gan*nrow(ganzourgou))*(45/(5*N)),2)
+moy_pd_mena
+```
+
+###### Nombre de chambres a coucher dans le logement
+
+- Moyenne dans la province du YATENGA
+
+```{r, echo=FALSE}
+moy_yat= round(mean(yatenga_echan$`Nombre de chambres a coucher dans le logement`),2)
+moy_yat
+```
+
+- Moyenne dans la provine de SANMATENGA
+
+```{r, echo=FALSE}
+moy_sanm = round(mean(sanmatenga_echan$`Nombre de chambres a coucher dans le logement`),2)
+moy_sanm
+```
+
+- Moyenne dans la province de NAMANTENGA
+
+```{r, echo=FALSE}
+moy_nam = round(mean(namentenga_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE),2)
+moy_nam
+```
+
+
+-Moyenne dans la province du MOUHOUN
+
+```{r, echo=FALSE}
+moy_mou = round(mean(mouhoun_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE),2)
+moy_mou
+```
+
+- Moyenne dans la province du GANZOURGOU
+
+```{r, echo=FALSE}
+moy_gan = round(mean(ganzourgou_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE),2)
+moy_gan
+```
+
+
+-Moyenne du Nombre de chambres a coucher dans le logement
+
+```{r, echo=FALSE}
+moy_pd_log = round((moy_yat*nrow(yatenga) + moy_sanm*nrow(sanmatenga) + moy_nam*nrow(namentenga) + moy_mou*nrow(mouhoun) + moy_gan*nrow(ganzourgou))*(45/(5*N)),2)
+moy_pd_log
+```
+
+###### Individu de 10 ans ou plus
+
+
+- Moyenne dans la province du YATENGA
+
+```{r, echo=FALSE}
+moy_yat= round(mean(yatenga_echan$`Individu de 10 ans ou plus`),2)
+moy_yat
+```
+
+- Moyenne dans la provine de SANMATENGA
+
+```{r, echo=FALSE}
+moy_sanm = round(mean(sanmatenga_echan$`Individu de 10 ans ou plus`),2)
+moy_sanm
+```
+
+- Moyenne dans la province de NAMANTENGA
+
+```{r, echo=FALSE}
+moy_nam = round(mean(namentenga_echan$`Individu de 10 ans ou plus`, na.rm = TRUE),2)
+moy_nam
+```
+
+
+-Moyenne dans la province du MOUHOUN
+
+```{r, echo=FALSE}
+moy_mou = round(mean(mouhoun_echan$`Individu de 10 ans ou plus`, na.rm = TRUE),2)
+moy_mou
+```
+
+- Moyenne dans la province du GANZOURGOU
+
+```{r, echo=FALSE}
+moy_gan = round(mean(ganzourgou_echan$`Individu de 10 ans ou plus`, na.rm = TRUE),2)
+moy_gan
+```
+
+
+-Moyenne de la variable Individu de 10 ans ou plus
+
+```{r, echo=FALSE}
+moy_pd_ind = round((moy_yat*nrow(yatenga) + moy_sanm*nrow(sanmatenga) + moy_nam*nrow(namentenga) + moy_mou*nrow(mouhoun) + moy_gan*nrow(ganzourgou))*(45/(5*N)),2)
+moy_pd_ind
+```
+
+
+
+#### Echantillon du sondage par grappes
+
+
+##### Taille du menage
+
+```{r, echo=FALSE}
+moy_par_grap_mena= c()
+tail_par_grap_mena= c()
+for( i in 1:k )
+{
+  filt<- base_de_donne2 %>%
+    filter(Commune== grap_tire[i])
+  moy_par_grap_mena= c(moy_par_grap_mena,mean(filt$`Taille du menage`))
+  tail_par_grap_mena = c(tail_par_grap_mena,nrow(filt))
+}
+moy_gen_grap_mena= round((K/(k*N))*sum(tail_par_grap_mena*moy_par_grap_mena),2)
+moy_gen_grap_mena
+```
+
+###### Nombre de chambres a coucher dans le logement
+
+```{r, echo=FALSE}
+moy_par_grap_log= c()
+tail_par_grap_log= c()
+for( i in 1:k )
+{
+  filt<- base_de_donne2 %>%
+    filter(Commune== grap_tire[i])
+  moy_par_grap_log= c(moy_par_grap_log,mean(filt$`Nombre de chambres a coucher dans le logement`))
+  tail_par_grap_log = c(tail_par_grap_log,nrow(filt))
+}
+moy_gen_grap_log= round((K/(k*N))*sum(tail_par_grap_log*moy_par_grap_log),2)
+moy_gen_grap_log
+```
+
+
+###### Individu de 10 ans ou plus
+
+```{r, echo=FALSE}
+moy_par_grap_ind= c()
+tail_par_grap_ind= c()
+for( i in 1:k )
+{
+  filt<- base_de_donne2 %>%
+    filter(Commune== grap_tire[i])
+  moy_par_grap_ind= c(moy_par_grap_ind,mean(filt$`Individu de 10 ans ou plus`))
+  tail_par_grap_ind = c(tail_par_grap_ind,nrow(filt))
+}
+moy_gen_grap_ind= round((K/(k*N))*sum(tail_par_grap_ind*moy_par_grap_ind),2)
+moy_gen_grap_ind
+```
+
+
+### Effet de grappe
+
+
+```{r , echo=FALSE}
+effet = round(k/K,2) 
+effet
+```
+
+### Variance des moyennes estimées
+
+
+#### Pour la variable Taille de menage
+
+##### Echantillon du Sondage Aleatoire Simple Sans Remise
+
+```{r, echo=FALSE}
+S2_sas <- sum((echantillon_sas$`Taille du menage` - mean(echantillon_sas$`Taille du menage`))^2)/(nrow(echantillon_sas)-1)
+variance_moy_sas_mena = round(((1- n/N)*S2_sas)/n,5)
+variance_moy_sas_mena
+```
+
+##### Echantillon de la stratification
+
+```{r, echo=FALSE}
+S2_urb = sum(( na.omit(echantillon_urbain$`Taille du menage`) - mean(echantillon_urbain$`Taille du menage`, na.rm = TRUE))^2)/(nrow(echantillon_urbain)-1)
+
+S2_rur = sum(( na.omit(echantillon_rural$`Taille du menage`) - mean(echantillon_rural$`Taille du menage`, na.rm = TRUE))^2)/(nrow(echantillon_rural)-1)
+
+variance_moy_str_mena = round((taille_echan_S1*S2_urb + taille_echan_S2*S2_rur)*((1-n/N)/(N*n)),5)
+variance_moy_str_mena
+```
+
+##### Echantillon du sondage a deux degres
+
+```{r, echo=FALSE}
+Ti_y = c(sum(na.omit(yatenga_echan$`Taille du menage`)),sum(na.omit(namentenga_echan$`Taille du menage`)), sum(na.omit(sanmatenga_echan$`Taille du menage`)), sum(na.omit(mouhoun_echan$`Taille du menage`)), sum(na.omit(ganzourgou_echan$`Taille du menage`)))
+s2_1_echan = sum((Ti_y - moy_pd_mena)^2)/4
+alpha = ((45^2)*(1-5/45)/(5*(N^2)))*s2_1_echan
+
+s2_yat = sum(( na.omit(yatenga_echan$`Taille du menage`) - mean(yatenga_echan$`Taille du menage`, na.rm = TRUE))^2)/(nrow(yatenga_echan)-1)
+
+s2_nam = sum(( na.omit(namentenga_echan$`Taille du menage`) - mean(namentenga_echan$`Taille du menage`, na.rm = TRUE))^2)/(nrow(namentenga_echan)-1)
+
+s2_sanm = sum(( na.omit(sanmatenga_echan$`Taille du menage`) - mean(sanmatenga_echan$`Taille du menage`, na.rm = TRUE))^2)/(nrow(sanmatenga_echan)-1)
+
+s2_mou = sum(( na.omit(mouhoun_echan$`Taille du menage`) - mean(mouhoun_echan$`Taille du menage`, na.rm = TRUE))^2)/(nrow(mouhoun_echan)-1)
+
+s2_gan = sum(( na.omit(ganzourgou_echan$`Taille du menage`) - mean(ganzourgou_echan$`Taille du menage`, na.rm = TRUE))^2)/(nrow(ganzourgou_echan)-1)
+
+S2_i_y = c(s2_yat,s2_nam,s2_sanm,s2_mou,s2_gan)
+Ni_2_div_ni = c((nrow(yatenga)^2)/77,(nrow(namentenga)^2)/77,(nrow(sanmatenga)^2)/77,(nrow(mouhoun)^2)/77,
+                (nrow(ganzourgou)^2)/80)
+v = 1-c(77/nrow(yatenga),77/nrow(namentenga),77/nrow(sanmatenga),77/nrow(mouhoun),
+       80/nrow(ganzourgou))
+beta = sum(Ni_2_div_ni*v*S2_i_y*45/(5*(N^2)))
+variance_moy_pd_mena = alpha + beta
+variance_moy_pd_mena
+```
+
+
+##### Echantillon du sondage par grappes
+
+```{r, echo=FALSE}
+S_carre = sum(((K/N)*tail_par_grap_mena*moy_par_grap_mena - moy_gen_grap_mena)^2)/(k-1)
+variance_moy_grap_mena = round(((1-k/K)/k)*S_carre,5) 
+variance_moy_grap_mena
+```
+
+#### Pour la variable nombre de pieces a coucher
+
+##### Echantillon du Sondage Aleatoire Simple Sans Remise
+
+```{r, echo=FALSE}
+S2_sas <- sum(( na.omit(echantillon_sas$`Nombre de chambres a coucher dans le logement`) - mean(echantillon_sas$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(echantillon_sas)-1)
+variance_moy_sas_log = round(((1- n/N)*S2_sas)/n,5)
+variance_moy_sas_log
+```
+
+##### Echantillon de la stratification
+
+```{r, echo=FALSE}
+S2_urb = sum(( na.omit(echantillon_sas$`Nombre de chambres a coucher dans le logement`) - mean(echantillon_sas$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(echantillon_urbain)-1)
+
+S2_rur = sum(( na.omit(echantillon_rural$`Nombre de chambres a coucher dans le logement`) - mean(echantillon_rural$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(echantillon_rural)-1)
+
+variance_moy_str_log = round((taille_echan_S1*S2_urb + taille_echan_S2*S2_rur)*((1-n/N)/(N*n)),5)
+variance_moy_str_log
+```
+
+##### Echantillon du sondage a deux degres
+
+
+```{r, echo=FALSE}
+Ti_y = c(sum(na.omit(yatenga_echan$`Nombre de chambres a coucher dans le logement`)),
+         sum(na.omit(namentenga_echan$`Nombre de chambres a coucher dans le logement`)),
+         sum(na.omit(sanmatenga_echan$`Nombre de chambres a coucher dans le logement`)),
+         sum(na.omit(mouhoun_echan$`Nombre de chambres a coucher dans le logement`)), 
+         sum(na.omit(ganzourgou_echan$`Nombre de chambres a coucher dans le logement`)))
+s2_1_echan = sum((Ti_y - moy_pd_log)^2)/4
+alpha = ((45^2)*(1-5/45)/(5*(N^2)))*s2_1_echan
+
+s2_yat = sum(( na.omit(yatenga_echan$`Nombre de chambres a coucher dans le logement`) - mean(yatenga_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(yatenga_echan)-1)
+
+s2_nam = sum(( na.omit(namentenga_echan$`Nombre de chambres a coucher dans le logement`) - mean(namentenga_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(namentenga_echan)-1)
+
+s2_sanm = sum(( na.omit(sanmatenga_echan$`Nombre de chambres a coucher dans le logement`) - mean(sanmatenga_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(sanmatenga_echan)-1)
+
+s2_mou = sum(( na.omit(mouhoun_echan$`Nombre de chambres a coucher dans le logement`) - mean(mouhoun_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(mouhoun_echan)-1)
+
+s2_gan = sum(( na.omit(ganzourgou_echan$`Nombre de chambres a coucher dans le logement`) - mean(ganzourgou_echan$`Nombre de chambres a coucher dans le logement`, na.rm = TRUE))^2)/(nrow(ganzourgou_echan)-1)
+
+S2_i_y = c(s2_yat,s2_nam,s2_sanm,s2_mou,s2_gan)
+Ni_2_div_ni = c((nrow(yatenga)^2)/77,(nrow(namentenga)^2)/77,(nrow(sanmatenga)^2)/77,(nrow(mouhoun)^2)/77,
+                (nrow(ganzourgou)^2)/80)
+v = 1-c(77/nrow(yatenga),77/nrow(namentenga),77/nrow(sanmatenga),77/nrow(mouhoun),
+       80/nrow(ganzourgou))
+beta = sum(Ni_2_div_ni*v*S2_i_y*45/(5*(N^2)))
+variance_moy_pd_log = alpha + beta
+variance_moy_pd_log
+```
+
+##### Echantillon du sondage par grappes
+
+```{r, echo=FALSE}
+S_carre = sum(((K/N)*tail_par_grap_log*moy_par_grap_log - moy_gen_grap_log)^2)/(k-1)
+variance_moy_grap_log = round(((1-k/K)/k)*S_carre,5) 
+variance_moy_grap_log
+```
+
+####  Pour la variable Individu d’au moins 10 ans
+
+
+##### Echantillon du Sondage Aleatoire Simple Sans Remise
+
+```{r, echo=FALSE}
+S2_sas <- sum(( na.omit(echantillon_sas$`Individu de 10 ans ou plus`) - mean(echantillon_sas$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(echantillon_sas)-1)
+variance_moy_sas_ind = round(((1- n/N)*S2_sas)/n,5)
+variance_moy_sas_ind
+```
+
+##### Echantillon de la stratification
+
+```{r, echo=FALSE}
+S2_urb = sum(( na.omit(echantillon_urbain$`Individu de 10 ans ou plus`) - mean(echantillon_urbain$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(echantillon_urbain)-1)
+
+S2_rur = sum(( na.omit(echantillon_rural$`Individu de 10 ans ou plus`) - mean(echantillon_rural$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(echantillon_rural)-1)
+
+variance_moy_str_ind = round((taille_echan_S1*S2_urb + taille_echan_S2*S2_rur)*((1-n/N)/(N*n)),5)
+variance_moy_str_ind
+```
+
+##### Echantillon du sondage a deux degres
+
+```{r, echo=FALSE}
+Ti_y = c(sum(na.omit(yatenga_echan$`Individu de 10 ans ou plus`)),sum(na.omit(namentenga_echan$`Individu de 10 ans ou plus`)), sum(na.omit(sanmatenga_echan$`Individu de 10 ans ou plus`)), sum(na.omit(mouhoun_echan$`Individu de 10 ans ou plus`)), sum(na.omit(ganzourgou_echan$`Individu de 10 ans ou plus`)))
+s2_1_echan = sum((Ti_y - moy_pd_ind)^2)/4
+alpha = ((45^2)*(1-5/45)/(5*(N^2)))*s2_1_echan
+
+s2_yat = sum(( na.omit(yatenga_echan$`Individu de 10 ans ou plus`) - mean(yatenga_echan$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(yatenga_echan)-1)
+
+s2_nam = sum(( na.omit(namentenga_echan$`Individu de 10 ans ou plus`) - mean(namentenga_echan$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(namentenga_echan)-1)
+
+s2_sanm = sum(( na.omit(sanmatenga_echan$`Individu de 10 ans ou plus`) - mean(sanmatenga_echan$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(sanmatenga_echan)-1)
+
+s2_mou = sum(( na.omit(mouhoun_echan$`Individu de 10 ans ou plus`) - mean(mouhoun_echan$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(mouhoun_echan)-1)
+
+s2_gan = sum(( na.omit(ganzourgou_echan$`Individu de 10 ans ou plus`) - mean(ganzourgou_echan$`Individu de 10 ans ou plus`, na.rm = TRUE))^2)/(nrow(ganzourgou_echan)-1)
+
+S2_i_y = c(s2_yat,s2_nam,s2_sanm,s2_mou,s2_gan)
+Ni_2_div_ni = c((nrow(yatenga)^2)/77,(nrow(namentenga)^2)/77,(nrow(sanmatenga)^2)/77,(nrow(mouhoun)^2)/77,
+                (nrow(ganzourgou)^2)/80)
+v = 1-c(77/nrow(yatenga),77/nrow(namentenga),77/nrow(sanmatenga),77/nrow(mouhoun),
+       80/nrow(ganzourgou))
+beta = sum(Ni_2_div_ni*v*S2_i_y*45/(5*(N^2)))
+variance_moy_pd_ind = alpha + beta
+variance_moy_pd_ind
+```
+
+##### Echantillon du sondage par grappes
+
+```{r, echo=FALSE}
+S_carre = sum(((K/N)*tail_par_grap_ind*moy_par_grap_ind - moy_gen_grap_ind)^2)/(k-1)
+variance_moy_grap_ind = round(((1-k/K)/k)*S_carre,5) 
+variance_moy_grap_ind
+```
+
+
+### Intervalle de confiance des moyennes estimées
+
+Formule de l'intervalle de confiance
+
+
+#### Taille du menage
+
+##### SAS
+
+```{r, echo=FALSE}
+IC_sas_mena = round(c(moy_sas_mena - 1.96*sqrt(variance_moy_sas_mena), moy_sas_mena + 1.96*sqrt(variance_moy_sas_mena)),2)
+IC_sas_mena
+```
+##### Stratification
+
+```{r, echo=FALSE}
+IC_str_mena = round(c(moy_str_mena - 1.96*sqrt(variance_moy_str_mena), moy_str_mena + 1.96*sqrt(variance_moy_str_mena)),2)
+IC_str_mena
+```
+
+
+##### Sondage a deux degres
+```{r, echo=FALSE}
+IC_pd_mena = round(c(moy_pd_mena - 1.96*sqrt(variance_moy_pd_mena), moy_pd_mena + 1.96*sqrt(variance_moy_pd_mena)),2)
+IC_pd_mena
+```
+
+
+##### Sondage par grappes
+
+```{r, echo=FALSE}
+IC_grap_mena = round(c(moy_gen_grap_mena - 1.96*sqrt(variance_moy_grap_mena), moy_gen_grap_mena + 1.96*sqrt(variance_moy_grap_mena)),2)
+IC_grap_mena
+```
+
+
+#### nombre de pieces a coucher
+
+##### SAS
+
+```{r, echo=FALSE}
+IC_sas_log = round(c(moy_sas_log - 1.96*sqrt(variance_moy_sas_log), moy_sas_log + 1.96*sqrt(variance_moy_sas_log)),2)
+IC_sas_log
+```
+##### Stratification
+
+```{r, echo=FALSE}
+IC_str_log = round(c(moy_str_log - 1.96*sqrt(variance_moy_str_log), moy_str_log + 1.96*sqrt(variance_moy_str_log)),2)
+IC_str_log
+```
+
+##### Sondage a deux degres
+
+```{r, echo=FALSE}
+IC_pd_log = round(c(moy_pd_log - 1.96*sqrt(variance_moy_pd_log), moy_pd_log + 1.96*sqrt(variance_moy_pd_log)),2)
+IC_pd_log
+```
+
+##### Sondage par grappes
+
+```{r, echo=FALSE}
+IC_grap_log = round(c(moy_gen_grap_log - 1.96*sqrt(variance_moy_grap_log), moy_gen_grap_log + 1.96*sqrt(variance_moy_grap_log)),2)
+IC_grap_log
+```
+
+#### Individu d’au moins 10 ans
+
+##### SAS
+
+```{r, echo=FALSE}
+IC_sas_ind = round(c(moy_sas_ind - 1.96*sqrt(variance_moy_sas_ind), moy_sas_ind + 1.96*sqrt(variance_moy_sas_ind)),2)
+IC_sas_ind
+```
+
+##### Stratification
+
+```{r, echo=FALSE}
+IC_str_ind = round(c(moy_str_ind - 1.96*sqrt(variance_moy_str_ind), moy_str_ind + 1.96*sqrt(variance_moy_str_ind)),2)
+IC_str_ind
+```
+
+##### Sondage a deux degres
+```{r, echo=FALSE}
+IC_pd_ind = round(c(moy_pd_ind - 1.96*sqrt(variance_moy_pd_ind), moy_pd_ind + 1.96*sqrt(variance_moy_pd_ind)),2)
+IC_pd_ind
+```
+
+##### Sondage par grappes
+
+```{r, echo=FALSE}
+IC_grap_ind = round(c(moy_gen_grap_ind - 1.96*sqrt(variance_moy_grap_ind), moy_gen_grap_ind + 1.96*sqrt(variance_moy_grap_ind)),2)
+IC_grap_ind
+```
+### Classement des differentes techniques
+
+#### Taille de menage
+
+```{r, echo=FALSE}
+vec_var_mena <- c(variance_moy_sas_mena,variance_moy_str_mena,variance_moy_pd_mena,variance_moy_grap_mena)
+names(vec_var_mena) = c("SAS","STRATES","2 DEGRES","GRAPPES")
+minimum_mena = vec_var_mena[which.min(vec_var_mena)]
+vec_var_mena
+
+#Minimum
+
+minimum_mena
+```
+
+#### Pieces a coucher dans le logement
+
+```{r, echo=FALSE}
+vec_var_log <- c(variance_moy_sas_log,variance_moy_str_log,variance_moy_pd_log,variance_moy_grap_log)
+names(vec_var_log) = c("SAS","STRATES","2 DEGRES","GRAPPES")
+vec_var_log
+minimum_log = vec_var_log[which.min(vec_var_log)]
+
+#Minimum
+
+minimum_log
+```
+
+
+#### Individus de 10 ans au moins
+
+```{r, echo=FALSE}
+vec_var_ind <- c(variance_moy_sas_ind,variance_moy_str_ind,variance_moy_pd_ind,variance_moy_grap_ind)
+names(vec_var_ind) = c("SAS","STRATES","2 DEGRES","GRAPPES")
+minimum_log = vec_var_ind[which.min(vec_var_ind)]
+vec_var_ind
+
+#Minimum
+
+minimum_log
+```
+
+
+## Etude specifique des propriétaires
+
+### Estimation de la proportion des hommes chefs de menage
+ 
+#### Cas d'un SAS sans remise
+
+```{r, echo=FALSE}
+
+mena_dir_homme <-  echantillon_sas %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_sas = round(nrow(mena_dir_homme)/nrow(echantillon_sas),2)
+prop_homme_sas
+```
+
+#### Cas d'une stratification
+
+-Proportion d'hommes chefs de menage dans les zones urbaines
+```{r, echo=FALSE}
+mena_dir_homme_urb <- echantillon_urbain  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_urb <- round(nrow(mena_dir_homme_urb)/nrow(echantillon_urbain),2)
+prop_homme_urb
+```
+
+
+- Proportion des hommes chefs de menage dans les zones rurales
+```{r, echo=FALSE}
+mena_dir_homme_rur <- echantillon_rural  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_rur <- round(nrow(mena_dir_homme_rur)/nrow(echantillon_rural),2)
+prop_homme_rur
+```
+
+
+- Proportion des hommes chefs de menages 
+```{r, echo=FALSE}
+prop_homme_str = round((taille_S1*prop_homme_rur + taille_S2*prop_homme_urb)/N,2)
+prop_homme_str
+```
+#### Cas d'un  sondage à deux degres
+
+```{r, echo=FALSE}
+mena_dir_homme_yat <- yatenga_echan  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_yat <- round(nrow(mena_dir_homme_yat)/nrow(yatenga_echan),2)
+
+mena_dir_homme_nam <- namentenga_echan  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_nam <- round(nrow(mena_dir_homme_nam)/nrow(namentenga_echan),2)
+
+mena_dir_homme_sanm <- sanmatenga_echan  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_sanm <- round(nrow(mena_dir_homme_sanm)/nrow(sanmatenga_echan),2)
+
+mena_dir_homme_mou <- mouhoun_echan  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_mou <- round(nrow(mena_dir_homme_mou)/nrow(mouhoun_echan),2)
+
+mena_dir_homme_gan <- ganzourgou_echan  %>%
+  filter(`M3. Sexe...70` == "Masculin")
+prop_homme_gan <- round(nrow(mena_dir_homme_gan)/nrow(ganzourgou_echan),2)
+
+vec_prop_homm_pd = c(prop_homme_yat,prop_homme_nam,prop_homme_sanm,prop_homme_mou,prop_homme_gan)
+names(vec_prop_homm_pd) = c("YATENGA","NAMENTENGA","SANMATENGA","MOUHOUN","GANZOURGOU")
+vec_prop_homm_pd
+
+ Ni = c(nrow(yatenga),nrow(namentenga),nrow(sanmatenga), nrow(mouhoun), nrow(ganzourgou))
+prop_homme_pd = round(45*sum(Ni*vec_prop_homm_pd)/(5*N),2)
+
+prop_homme_pd
+```
+
+### Estimations des variances des proportions estimées  de chefs de menages Hommes
+
+
+#### Cas d'un SAS sans remise
+
+```{r, echo=FALSE}
+
+variance_prop_sas = round((1-n/N)*(prop_homme_sas*(1-prop_homme_sas))/n,5)
+variance_prop_sas
+```
+
+
+#### Cas d'une stratification
+
+```{r, echo=FALSE}
+vec_s2 = c(prop_homme_urb*(1-prop_homme_urb),prop_homme_rur*(1-prop_homme_rur))
+vec_Ni = c(taille_S1,taille_S2)
+variance_prop_str = round((1-n/N)*sum(vec_Ni*vec_s2)/(n*N),5)
+variance_prop_str
+```
+
+#### Cas d'un sondage à deux degrés
+```{r, echo=FALSE}
+vec_s2i = c(prop_homme_yat*(1-prop_homme_yat),prop_homme_nam*(1-prop_homme_nam),prop_homme_sanm*(1-prop_homme_sanm),
+            prop_homme_mou*(1-prop_homme_mou),prop_homme_gan*(1-prop_homme_gan))
+
+un_f= (1-c(nrow(yatenga_echan)/nrow(yatenga),nrow(namentenga_echan)/nrow(namentenga),nrow(sanmatenga_echan)/nrow(sanmatenga),
+          nrow(mouhoun_echan)/nrow(mouhoun),nrow(ganzourgou_echan)/nrow(ganzourgou)))/c(nrow(yatenga_echan),
+          nrow(namentenga_echan),nrow(sanmatenga_echan), nrow(mouhoun_echan),nrow(ganzourgou_echan))
+Ni_carre = c(nrow(yatenga),nrow(namentenga),nrow(sanmatenga),nrow(mouhoun),nrow(ganzourgou))^2
+alpha = (45/(5*N^2))*sum(vec_s2i*un_f*Ni_carre)
+
+Ti= c(nrow(mena_dir_homme_yat),nrow(mena_dir_homme_nam),nrow(mena_dir_homme_sanm),
+      nrow(mena_dir_homme_mou), nrow(mena_dir_homme_gan))
+S2_1 = (sum(Ti - prop_homme_pd)^2)/4
+beta = ((45^2)*(1-5/45)/(5*(N^2)))*S2_1
+
+variance_prop_pd= round(alpha + beta,5)
+variance_prop_pd
+```
+
+
+### Intervalles de confiances des proportions estimées
+
+#### Cas d'un SAS sans remise
+
+```{r, echo=FALSE}
+IC_sas_prop = round(c(prop_homme_sas - 1.96*sqrt(variance_prop_sas),prop_homme_sas + 1.96*sqrt(variance_prop_sas)),2)
+IC_sas_prop
+```
+
+#### Cas d'une stratification
+```{r, echo=FALSE}
+IC_str_prop = round(c(prop_homme_str - 1.96*sqrt(variance_prop_str),prop_homme_str + 1.96*sqrt(variance_prop_str)),2)
+IC_str_prop
+```
+
+
+#### Cas d'un sondage a plusieurs degres
+
+```{r, echo=FALSE}
+IC_pd_prop = round(c(prop_homme_pd - 1.96*sqrt(variance_prop_pd),prop_homme_pd + 1.96*sqrt(variance_prop_pd)),2)
+IC_pd_prop
+```
+### Estimer la taille moyenne des ménages dirigés par des femmes
+
+#### Cas d'un SAS
+
+```{r, echo=FALSE}
+mena_dir_femm <- echantillon_sas %>%
+  filter(`M3. Sexe...70` == "Féminin")
+moy_femm_mena_sas = round(mean(mena_dir_femm$`Taille du menage`),2)
+moy_femm_mena_sas
+```
+
+#### Cas du sondage par grappes
+ 
+```{r, echo=FALSE}
+moy_par_grap_femm_mena= c()
+tail_par_grap_femm_mena= c()
+for( i in 1:k )
+{
+  filt<- base_de_donne2 %>%
+    filter(Commune== grap_tire[i]) %>%
+    filter(`M3. Sexe...70` == "Féminin")
+  if(nrow(filt) !=0)
+  {
+    moy_par_grap_femm_mena= c(moy_par_grap_femm_mena,mean(na.omit(filt$`Taille du menage`)))
+    tail_par_grap_femm_mena = c(tail_par_grap_femm_mena,nrow(filt))
+  }
+}
+k_1=length(moy_par_grap_femm_mena)
+moy_gen_femm_grap_mena= round((K/(k_1*N))*sum(tail_par_grap_femm_mena*moy_par_grap_femm_mena),2)
+moy_gen_femm_grap_mena
+```
+ 
+
+### Estimer la taille moyenne des ménages dirigés par un homme
+
+#### Cas d'un SAS 
+```{r, echo=FALSE}
+moy_homm_mena_sas = round(mean(mena_dir_homme$`Taille du menage`),2)
+moy_homm_mena_sas
+```
+
+#### Cas du sondage par grappes
+
+```{r, echo=FALSE}
+moy_par_grap_homm_mena= c()
+tail_par_grap_homm_mena= c()
+for( i in 1:k )
+{
+  filt<- base_de_donne2 %>%
+    filter(Commune== grap_tire[i]) %>%
+  filter(`M3. Sexe...70` == "Masculin")
+   if(nrow(filt) !=0)
+   {
+      moy_par_grap_homm_mena= c(moy_par_grap_homm_mena,mean(filt$`Taille du menage`))
+      tail_par_grap_homm_mena = c(tail_par_grap_homm_mena,nrow(filt))
+   }
+  k_2=length(moy_par_grap_homm_mena)
+}
+moy_gen_grap_homm_mena= round((K/(k_2*N))*sum(tail_par_grap_homm_mena*moy_par_grap_homm_mena),2)
+moy_gen_grap_homm_mena
+```
+
+
+### Estimation de la taille moyenne des menages en tenant compte des estimateurs calculés precedemment
+
+#### Cas d'un SAS
+```{r, echo=FALSE}
+t1 <- nrow(base_de_donne2 %>%
+             filter(`M3. Sexe...70` == "Féminin"))
+t2 <- nrow(base_de_donne2 %>%
+             filter(`M3. Sexe...70` == "Masculin"))
+moy_mena_prec_sas = round((moy_femm_mena_sas*t1 +moy_homm_mena_sas*t2)/N,2)
+moy_mena_prec_sas
+```
+#### Cas d'un sondage par grappe
+```{r, echo=FALSE}
+moy_mena_prec_grap = round((t1*moy_gen_femm_grap_mena + t2*moy_gen_grap_homm_mena) /(t1 + t2),2)
+moy_mena_prec_grap
+```
+
+
+
+
+
